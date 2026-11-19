@@ -1,8 +1,13 @@
-import { RiHistoryLine as HistoryIcon } from "@remixicon/react";
+import {
+  RiHistoryLine as HistoryIcon,
+  RiSkipUpLine as ExpandTableIcon,
+} from "@remixicon/react";
 import { format, parseISO } from "date-fns";
 
 import PrivateAmount from "@/components/privacy/private-amount";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Item,
   ItemActions,
@@ -11,11 +16,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import LastExpensesPanel from "@/containers/last-expenses/last-expenses-panel";
 import { getLatestGroupedExpenses } from "@/lib/actions/getLatestGroupedExpenses";
 import { getCurrencies } from "@/lib/currencies";
 import { amountFormatter } from "@/shared/utils";
-
-import { Badge } from "../ui/badge";
 
 function getInitials(displayName?: string) {
   const name = displayName?.trim();
@@ -70,12 +74,20 @@ export default async function LastExpenses() {
   );
 
   return (
-    <div className="h-30 flex flex-col items-center gap-3.5 shrink-0 overflow-hidden">
+    <LastExpensesPanel>
       <Badge variant="secondary">
         <HistoryIcon />
         Latest expenses
       </Badge>
       {expensesCards}
-    </div>
+      <Button
+        aria-label="Expand latest expenses table"
+        className="mb-3"
+        size="icon-lg"
+        variant="secondary"
+      >
+        <ExpandTableIcon />
+      </Button>
+    </LastExpensesPanel>
   );
 }

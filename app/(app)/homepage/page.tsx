@@ -3,13 +3,13 @@ import { Suspense } from "react";
 
 import HomeActions from "@/components/home-actions/home-actions";
 import HomeActionsSkeleton from "@/components/home-actions/home-actions-skeleton";
-import LastExpenses from "@/components/last-expenses/last-expenses";
-import LastExpensesSkeleton from "@/components/last-expenses/last-expenses-skeleton";
 import { Button } from "@/components/ui/button";
 import ExpenseCounter from "@/containers/expense-counter/expense-counter";
 import ExpenseCounterSkeleton from "@/containers/expense-counter/expense-counter-skeleton";
 import ExpenseLimitStats from "@/containers/expense-limit/expense-limit-stats";
 import ExpenseLimitStatsSkeleton from "@/containers/expense-limit/expense-limit-stats-skeleton";
+import LastExpenses from "@/containers/last-expenses/last-expenses";
+import LastExpensesSkeleton from "@/containers/last-expenses/last-expenses-skeleton";
 
 export default function Homepage() {
   return (
