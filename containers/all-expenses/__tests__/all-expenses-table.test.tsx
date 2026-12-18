@@ -1,0 +1,230 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getExpensesPage } from "@/lib/actions/getExpensesPage";
+import { render } from "@/test-utils";
+
+import AllExpensesTable from "../all-expenses-table";
+
+vi.mock("@/lib/actions/getExpensesPage", () => ({
+  getExpensesPage: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        key: index,
+        index,
+        start: index * 40,
+        size: 40,
+      })),
+    getTotalSize: () => count * 40,
+    measureElement: () => {},
+  }),
+}));
+
+const getExpensesPageMock = vi.mocked(getExpensesPage);
+
+let onIntersect: IntersectionObserverCallback;
+
+class IntersectionObserverMock implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "";
+  readonly thresholds = [];
+
+  constructor(callback: IntersectionObserverCallback) {
+    onIntersect = callback;
+  }
+
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+
+function expense(id: string, expense_date = "2026-11-19") {
+  return {
+    id,
+    amount: 10,
+    currency: "USD",
+    description: "Coffee",
+    category: "Food",
+    expense_date,
+    user_id: "user-1",
+    created_at: "2026-11-19T10:00:00Z",
+  };
+}
+
+function mockExpensesPage(page: {
+  rows: ReturnType<typeof expense>[];
+  hasMore: boolean;
+}) {
+  getExpensesPageMock.mockResolvedValue(page);
+}
+
+function renderTable(initialRowCount?: number) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={client}>
+      <AllExpensesTable
+        symbolByCode={{ USD: "$" }}
+        initialRowCount={initialRowCount}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  onIntersect = () => {};
+  globalThis.IntersectionObserver =
+    IntersectionObserverMock as unknown as typeof IntersectionObserver;
+  getExpensesPageMock.mockReset();
+  mockExpensesPage({ rows: [expense("a")], hasMore: false });
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("AllExpensesTable", () => {
+  it("shows a loading state before rows appear", async () => {
+    getExpensesPageMock.mockReturnValue(new Promise(() => {}));
+    renderTable(4);
+
+    expect(
+      await screen.findAllByTestId("all-expenses-loading-row"),
+    ).toHaveLength(4);
+    expect(screen.queryByTestId("all-expenses-row")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "All expenses" }),
+    ).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("shows an empty state when there are no rows", async () => {
+    mockExpensesPage({ rows: [], hasMore: false });
+    renderTable();
+
+    expect(await screen.findByText("No expenses found.")).toBeInTheDocument();
+  });
+
+  it("renders sortable headers with aria-sort only on the active column", async () => {
+    renderTable();
+
+    expect(
+      await screen.findByRole("columnheader", { name: /date/i }),
+    ).toHaveAttribute("aria-sort", "descending");
+    expect(
+      screen.getByRole("columnheader", { name: /amount/i }),
+    ).not.toHaveAttribute("aria-sort");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("sorts by amount ascending then descending", async () => {
+    renderTable();
+    await screen.findByTestId("all-expenses-table");
+
+    fireEvent.click(screen.getByRole("button", { name: "Amount" }));
+    await waitFor(() =>
+      expect(getExpensesPageMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sortBy: "amount",
+          sortDir: "asc",
+          offset: 0,
+        }),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Amount" }));
+    await waitFor(() =>
+      expect(getExpensesPageMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sortBy: "amount",
+          sortDir: "desc",
+          offset: 0,
+        }),
+      ),
+    );
+  });
+
+  it("scrolls the viewport in both axes while keeping the table unwrapped", async () => {
+    renderTable();
+
+    const region = await screen.findByRole("region", { name: "All expenses" });
+    expect(region.className).toContain("overflow-x-auto");
+    expect(region.className).toContain("overflow-y-auto");
+
+    const tableContainer = region.querySelector(
+      '[data-slot="table-container"]',
+    );
+    expect(tableContainer?.className).toContain("overflow-visible");
+    expect(tableContainer?.className).not.toContain("overflow-x-auto");
+  });
+
+  it("debounces search before querying", async () => {
+    vi.useFakeTimers();
+    try {
+      renderTable();
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(getExpensesPageMock).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "" }),
+      );
+
+      fireEvent.change(screen.getByTestId("all-expenses-search"), {
+        target: { value: "coffee" },
+      });
+
+      expect(getExpensesPageMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({ query: "coffee" }),
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(300);
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(getExpensesPageMock).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "coffee", offset: 0 }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("loads the next page when the sentinel intersects", async () => {
+    mockExpensesPage({ rows: [expense("a")], hasMore: true });
+    renderTable();
+    await screen.findByTestId("all-expenses-sentinel");
+    await screen.findByTestId("all-expenses-row");
+
+    act(() => {
+      onIntersect(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    });
+
+    await waitFor(() =>
+      expect(getExpensesPageMock).toHaveBeenCalledWith(
+        expect.objectContaining({ offset: 1 }),
+      ),
+    );
+  });
+});

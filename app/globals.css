@@ -203,3 +203,24 @@ input[type="number"] {
   background-color: var(--primary);
   color: var(--secondary);
 }
+
+::view-transition-group(xpensy-counter),
+::view-transition-group(xpensy-pill),
+::view-transition-group(xpensy-expenses-panel),
+::view-transition-old(xpensy-counter),
+::view-transition-old(xpensy-pill),
+::view-transition-old(xpensy-expenses-panel),
+::view-transition-new(xpensy-counter),
+::view-transition-new(xpensy-pill),
+::view-transition-new(xpensy-expenses-panel) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.65, 0.05, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

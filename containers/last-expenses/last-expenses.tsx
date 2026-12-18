@@ -1,13 +1,7 @@
-import {
-  RiHistoryLine as HistoryIcon,
-  RiSkipUpLine as ExpandTableIcon,
-} from "@remixicon/react";
 import { format, parseISO } from "date-fns";
 
 import PrivateAmount from "@/components/privacy/private-amount";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Item,
   ItemActions,
@@ -16,9 +10,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import LastExpensesPanel from "@/containers/last-expenses/last-expenses-panel";
 import { getLatestGroupedExpenses } from "@/lib/actions/getLatestGroupedExpenses";
-import { getCurrencies } from "@/lib/currencies";
 import { amountFormatter } from "@/shared/utils";
 
 function getInitials(displayName?: string) {
@@ -33,17 +25,14 @@ function getInitials(displayName?: string) {
     .toUpperCase();
 }
 
-export default async function LastExpenses() {
-  const [groupedExpenses, currencies] = await Promise.all([
-    getLatestGroupedExpenses({ limit: 3 }),
-    getCurrencies(),
-  ]);
+export default async function LastExpenses({
+  symbolByCode,
+}: {
+  symbolByCode: Record<string, string>;
+}) {
+  const groupedExpenses = await getLatestGroupedExpenses({ limit: 3 });
 
   if (!groupedExpenses || !groupedExpenses.length) return null;
-
-  const symbols = new Map(
-    currencies.map(({ code, symbol }) => [code, symbol ?? code]),
-  );
 
   const expensesCards = groupedExpenses.flatMap(({ user, expenses }) =>
     expenses.map((expense) => (
@@ -64,7 +53,7 @@ export default async function LastExpenses() {
         </ItemContent>
         <ItemActions>
           <PrivateAmount
-            value={`${symbols.get(expense.currency) ?? expense.currency} ${amountFormatter.format(
+            value={`${symbolByCode[expense.currency] ?? expense.currency} ${amountFormatter.format(
               expense.amount,
             )}`}
           />
@@ -73,21 +62,5 @@ export default async function LastExpenses() {
     )),
   );
 
-  return (
-    <LastExpensesPanel>
-      <Badge variant="secondary">
-        <HistoryIcon />
-        Latest expenses
-      </Badge>
-      {expensesCards}
-      <Button
-        aria-label="Expand latest expenses table"
-        className="mb-3"
-        size="icon-lg"
-        variant="secondary"
-      >
-        <ExpandTableIcon />
-      </Button>
-    </LastExpensesPanel>
-  );
+  return <>{expensesCards}</>;
 }

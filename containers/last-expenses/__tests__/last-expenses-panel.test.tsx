@@ -204,4 +204,24 @@ describe("LastExpensesPanel", () => {
     expect(panel.style.transform).toBe("");
     expect(panel.className).toContain("translate-y-7/12");
   });
+
+  it("stays fully visible and ignores swipes when expanded", () => {
+    render(
+      <LastExpensesPanel expanded>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+    expect(panel.className).not.toContain("translate-y-7/12");
+    expect(panel.className).not.toContain("overflow-hidden");
+    expect(panel.className).not.toContain("touch-pan-x");
+    expect(panel.className).not.toContain("select-none");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 10, now: 500 },
+      { type: "pointerUp", clientY: 10, now: 500 },
+    ]);
+    expect(panel.style.transform).toBe("");
+  });
 });

@@ -8,33 +8,49 @@ import ExpenseCounter from "@/containers/expense-counter/expense-counter";
 import ExpenseCounterSkeleton from "@/containers/expense-counter/expense-counter-skeleton";
 import ExpenseLimitStats from "@/containers/expense-limit/expense-limit-stats";
 import ExpenseLimitStatsSkeleton from "@/containers/expense-limit/expense-limit-stats-skeleton";
+import HomepageStage from "@/containers/homepage-stage/homepage-stage";
 import LastExpenses from "@/containers/last-expenses/last-expenses";
 import LastExpensesSkeleton from "@/containers/last-expenses/last-expenses-skeleton";
+import { getPersonalExpensesCount } from "@/lib/actions/getPersonalExpensesCount";
+import { getCurrencies } from "@/lib/currencies";
 
-export default function Homepage() {
+export default async function Homepage() {
+  const [currencies, expensesCount] = await Promise.all([
+    getCurrencies(),
+    getPersonalExpensesCount(),
+  ]);
+  const symbolByCode = Object.fromEntries(
+    currencies.map(({ code, symbol }) => [code, symbol ?? code]),
+  );
+
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="w-full flex justify-end">
         <Button data-icon="inline-start" variant="secondary">
           <CollectionsIcon /> Personal expenses
         </Button>
       </div>
-      <div className="min-h-0 w-full flex flex-1 flex-col justify-center items-center gap-3 sm:gap-4">
-        <Suspense fallback={<ExpenseLimitStatsSkeleton />}>
-          <ExpenseLimitStats />
-        </Suspense>
-        <Suspense fallback={<ExpenseCounterSkeleton />}>
-          <ExpenseCounter />
-        </Suspense>
-        <Suspense fallback={<HomeActionsSkeleton />}>
-          <HomeActions />
-        </Suspense>
-      </div>
-      <div className="absolute -bottom-12 inset-x-0">
-        <Suspense fallback={<LastExpensesSkeleton />}>
-          <LastExpenses />
-        </Suspense>
-      </div>
+      <HomepageStage
+        stats={
+          <Suspense fallback={<ExpenseLimitStatsSkeleton />}>
+            <ExpenseLimitStats />
+          </Suspense>
+        }
+        counter={
+          <Suspense fallback={<ExpenseCounterSkeleton />}>
+            <ExpenseCounter />
+          </Suspense>
+        }
+        actions={
+          <Suspense fallback={<HomeActionsSkeleton />}>
+            <HomeActions />
+          </Suspense>
+        }
+        previewCards={<LastExpenses symbolByCode={symbolByCode} />}
+        previewFallback={<LastExpensesSkeleton />}
+        symbolByCode={symbolByCode}
+        expensesCount={expensesCount}
+      />
     </div>
   );
 }
