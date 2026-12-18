@@ -6,13 +6,14 @@
 
 html {
   @apply font-sans;
+  background-image: var(--background);
+  background-attachment: fixed;
 }
 * {
   @apply border-border outline-ring/50;
 }
 body {
-  @apply bg-background text-foreground;
-  overflow: hidden;
+  @apply text-foreground;
 }
 
 @theme inline {

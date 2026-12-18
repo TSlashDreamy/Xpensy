@@ -22,10 +22,11 @@ export default function LastExpensesPanel({
     "flex flex-col gap-3.5 shrink-0",
     expanded
       ? "items-stretch"
-      : "items-center overflow-hidden touch-pan-x select-none",
+      : "items-center overflow-clip touch-pan-x select-none",
     classNameProp,
     "transition-[translate,transform] duration-280 ease-[cubic-bezier(0.65, 0.05, 0.36, 1)]",
     // translate-y-7/12 corresponds to HIDDEN_RATIO in snap-offset.ts.
+    // Collapsed cards sit below the viewport edge until hover/swipe reveals them.
     !expanded && !touchEngaged && "translate-y-7/12 hover:translate-y-0",
     !expanded && isDragging && "duration-0",
   );

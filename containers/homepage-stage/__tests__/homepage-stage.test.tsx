@@ -88,13 +88,14 @@ describe("HomepageStage", () => {
     expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
   });
 
-  it("uses and feature-detects View Transitions, then focuses search", async () => {
+  it("uses and feature-detects View Transitions, then focuses search without scrolling", async () => {
     const finished = Promise.resolve();
     const start = vi.fn((update: () => void) => {
       update();
       return { ready: Promise.resolve(), finished };
     });
     setStartViewTransition(start);
+    const focusSpy = vi.spyOn(HTMLElement.prototype, "focus");
     renderStage();
 
     await waitFor(() =>
@@ -107,6 +108,7 @@ describe("HomepageStage", () => {
     await waitFor(() =>
       expect(screen.getByTestId("all-expenses-search")).toHaveFocus(),
     );
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
 
   it("updates without View Transition support", async () => {

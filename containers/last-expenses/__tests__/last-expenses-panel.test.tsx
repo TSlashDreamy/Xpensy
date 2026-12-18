@@ -205,6 +205,19 @@ describe("LastExpensesPanel", () => {
     expect(panel.className).toContain("translate-y-7/12");
   });
 
+  it("clips collapsed overflow without creating a scroll container", () => {
+    render(
+      <LastExpensesPanel>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+    expect(panel.className).toContain("overflow-clip");
+    expect(panel.className).not.toContain("overflow-hidden");
+    expect(panel.className).toContain("touch-pan-x");
+    expect(panel.className).toContain("select-none");
+  });
+
   it("stays fully visible and ignores swipes when expanded", () => {
     render(
       <LastExpensesPanel expanded>
@@ -214,6 +227,7 @@ describe("LastExpensesPanel", () => {
     const panel = screen.getByTestId("last-expenses-panel");
     expect(panel.className).not.toContain("translate-y-7/12");
     expect(panel.className).not.toContain("overflow-hidden");
+    expect(panel.className).not.toContain("overflow-clip");
     expect(panel.className).not.toContain("touch-pan-x");
     expect(panel.className).not.toContain("select-none");
 

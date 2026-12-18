@@ -56,9 +56,9 @@ export default function HomepageStage({
 
     pendingFocusRef.current = null;
     if (target === "search") {
-      searchInputRef.current?.focus();
+      searchInputRef.current?.focus({ preventScroll: true });
     } else {
-      expandButtonRef.current?.focus();
+      expandButtonRef.current?.focus({ preventScroll: true });
     }
   }, [expanded]);
 
@@ -87,9 +87,9 @@ export default function HomepageStage({
       if (transitionId !== transitionIdRef.current) return;
 
       if (next) {
-        searchInputRef.current?.focus();
+        searchInputRef.current?.focus({ preventScroll: true });
       } else {
-        expandButtonRef.current?.focus();
+        expandButtonRef.current?.focus({ preventScroll: true });
       }
     });
   }
@@ -138,7 +138,7 @@ export default function HomepageStage({
           />
         ) : null}
 
-        <div className="absolute -bottom-12 inset-x-0 z-10">
+        <div className="absolute inset-x-0 -bottom-12 z-10 overflow-y-clip">
           <div
             style={{ viewTransitionName: "xpensy-expenses-panel" }}
             className="w-full"
