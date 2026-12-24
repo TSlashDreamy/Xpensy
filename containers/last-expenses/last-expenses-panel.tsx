@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
+import { useSwipeCollapse } from "./hooks/use-swipe-collapse";
 import { useSwipeReveal } from "./hooks/use-swipe-reveal";
 
 import type { ReactNode } from "react";
@@ -16,16 +17,24 @@ export default function LastExpensesPanel({
   children,
   expanded = false,
   onSwipeExpand,
+  onSwipeCollapse,
   className: classNameProp,
 }: {
   children: ReactNode;
   expanded?: boolean;
   onSwipeExpand?: () => void;
+  onSwipeCollapse?: () => void;
   className?: string;
 }) {
-  const { panelRef, offset, expandPull, isDragging, handlers } = useSwipeReveal({
-    onSwipeExpand,
-    disabled: expanded,
+  const { panelRef, offset, expandPull, isDragging, handlers } = useSwipeReveal(
+    {
+      onSwipeExpand,
+      disabled: expanded,
+    },
+  );
+  const { collapsePull, isDragging: collapseDragging } = useSwipeCollapse({
+    onSwipeCollapse,
+    disabled: !expanded || !onSwipeCollapse,
   });
 
   const touchEngaged = offset !== null;
@@ -44,12 +53,20 @@ export default function LastExpensesPanel({
     // translate-y-7/12 corresponds to HIDDEN_RATIO in snap-offset.ts.
     // Collapsed cards sit below the viewport edge until hover/swipe reveals them.
     !expanded && !touchEngaged && "translate-y-7/12 hover:translate-y-0",
-    !expanded && isDragging && "duration-0",
+    (isDragging || collapseDragging) && "duration-0",
   );
 
   if (expanded) {
     return (
-      <div data-testid="last-expenses-panel" className={className}>
+      <div
+        data-testid="last-expenses-panel"
+        className={className}
+        style={
+          collapsePull > 0
+            ? { transform: `translateY(${collapsePull}px)` }
+            : undefined
+        }
+      >
         {children}
       </div>
     );
@@ -64,7 +81,9 @@ export default function LastExpensesPanel({
         touchEngaged
           ? {
               transform: `translateY(${offset - expandPull}px)`,
-              ...(topMask ? { maskImage: topMask, WebkitMaskImage: topMask } : null),
+              ...(topMask
+                ? { maskImage: topMask, WebkitMaskImage: topMask }
+                : null),
             }
           : undefined
       }

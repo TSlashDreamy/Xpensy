@@ -438,7 +438,7 @@ describe("LastExpensesPanel", () => {
       { type: "pointerDown", clientY: 100, now: 1000 },
       { type: "pointerMove", clientY: 88, now: 1250 },
     ]);
-    expect(panel.style.maskImage).toContain("rgba(0, 0, 0, 0.5)");
+    expect(panel.style.maskImage).toContain("rgba(0, 0, 0, 0.2)");
 
     drag(panel, [{ type: "pointerMove", clientY: 76, now: 2000 }]);
     expect(panel.style.maskImage).toContain("rgba(0, 0, 0, 0)");
@@ -448,5 +448,85 @@ describe("LastExpensesPanel", () => {
       { type: "pointerUp", clientY: 86, now: 2500 },
     ]);
     expect(panel.style.maskImage).toBe("");
+  });
+
+  it("translates the expanded panel down while swiping anywhere and calls onSwipeCollapse past threshold", () => {
+    const onSwipeCollapse = vi.fn();
+    render(
+      <LastExpensesPanel expanded onSwipeCollapse={onSwipeCollapse}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+    const cards = screen.getByText("cards");
+
+    drag(cards, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 160, now: 500 },
+      { type: "pointerUp", clientY: 160, now: 500 },
+    ]);
+
+    expect(onSwipeCollapse).toHaveBeenCalledTimes(1);
+    expect(panel.style.transform).toBe("translateY(60px)");
+  });
+
+  it("springs back on a short drag from the expanded panel", () => {
+    const onSwipeCollapse = vi.fn();
+    render(
+      <LastExpensesPanel expanded onSwipeCollapse={onSwipeCollapse}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+    const cards = screen.getByText("cards");
+
+    drag(cards, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 120, now: 500 },
+      { type: "pointerUp", clientY: 120, now: 500 },
+    ]);
+
+    expect(onSwipeCollapse).not.toHaveBeenCalled();
+    expect(panel.style.transform).toBe("");
+  });
+
+  it("collapses on a downward drag from any non-interactive child", () => {
+    const onSwipeCollapse = vi.fn();
+    render(
+      <LastExpensesPanel expanded onSwipeCollapse={onSwipeCollapse}>
+        <span>header</span>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+    const cards = screen.getByText("cards");
+
+    drag(cards, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 160, now: 500 },
+      { type: "pointerUp", clientY: 160, now: 500 },
+    ]);
+
+    expect(onSwipeCollapse).toHaveBeenCalledTimes(1);
+    expect(panel.style.transform).toBe("translateY(60px)");
+  });
+
+  it("ignores swipes when expanded without onSwipeCollapse", () => {
+    render(
+      <LastExpensesPanel expanded>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+    const cards = screen.getByText("cards");
+
+    drag(cards, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 160, now: 500 },
+      { type: "pointerUp", clientY: 160, now: 500 },
+    ]);
+
+    expect(panel.style.transform).toBe("");
+    expect(panel.className).not.toContain("duration-0");
   });
 });

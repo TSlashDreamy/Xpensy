@@ -247,7 +247,7 @@ describe("AllExpensesTable", () => {
 
     for (const name of ["Date", "Category", "Amount"]) {
       const button = screen.getByRole("button", { name });
-      expect(button.className).toContain("gap-0.5");
+      expect(button.className).toContain("gap-1");
       expect(button.className).not.toContain("justify-between");
       expect(button.parentElement?.className).toContain("px-1.5");
     }

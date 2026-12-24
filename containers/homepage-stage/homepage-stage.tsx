@@ -1,5 +1,6 @@
 "use client";
 
+import { RiArrowDownSLine as SwipeDownArrowIcon } from "@remixicon/react";
 import { RiArrowUpSLine as SwipeUpArrowIcon } from "@remixicon/react";
 import { RiExpandVerticalLine as ExpandIcon } from "@remixicon/react";
 import { RiCollapseVerticalLine as CollapseIcon } from "@remixicon/react";
@@ -49,7 +50,9 @@ export default function HomepageStage({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const swipeHintRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<"search" | "expand" | null>(null);
+  const swipeCollapsedRef = useRef(false);
   const transitionIdRef = useRef(0);
 
   useEffect(() => {
@@ -59,12 +62,15 @@ export default function HomepageStage({
     pendingFocusRef.current = null;
     if (target === "search") {
       searchInputRef.current?.focus({ preventScroll: true });
+    } else if (window.matchMedia("(max-width: 639px)").matches) {
+      swipeHintRef.current?.focus({ preventScroll: true });
     } else {
       expandButtonRef.current?.focus({ preventScroll: true });
     }
   }, [expanded]);
 
   function toggle(next: boolean) {
+    if (next) swipeCollapsedRef.current = false;
     const transitionId = ++transitionIdRef.current;
 
     function update() {
@@ -90,6 +96,8 @@ export default function HomepageStage({
 
       if (next) {
         searchInputRef.current?.focus({ preventScroll: true });
+      } else if (window.matchMedia("(max-width: 639px)").matches) {
+        swipeHintRef.current?.focus({ preventScroll: true });
       } else {
         expandButtonRef.current?.focus({ preventScroll: true });
       }
@@ -131,13 +139,38 @@ export default function HomepageStage({
         ) : null}
 
         {expanded ? (
-          <button
-            data-testid="expenses-backdrop"
-            type="button"
-            aria-label="Collapse latest expenses"
-            className="fixed inset-0 z-0 bg-popover/80 backdrop-blur-md"
-            onClick={() => toggle(false)}
-          />
+          <>
+            <button
+              data-testid="expenses-backdrop"
+              type="button"
+              aria-label="Collapse latest expenses"
+              className="fixed inset-0 z-0 bg-popover/80 backdrop-blur-md"
+              onClick={() => {
+                if (swipeCollapsedRef.current) {
+                  swipeCollapsedRef.current = false;
+                  return;
+                }
+                toggle(false);
+              }}
+            />
+            <div
+              data-testid="collapse-drag-bar"
+              className="fixed inset-x-12 top-0 z-20 flex flex-col items-center gap-1 pt-2 touch-pan-x select-none sm:hidden"
+              style={{ viewTransitionName: "xpensy-swipe-hint" }}
+            >
+              <div
+                className="h-1 w-10 rounded-full bg-muted-foreground/40"
+                aria-hidden="true"
+              />
+              <SwipeDownArrowIcon
+                aria-hidden="true"
+                className="size-5 animate-swipe-down motion-reduce:animate-none"
+              />
+              <span className="text-xs text-muted-foreground">
+                Swipe down to collapse
+              </span>
+            </div>
+          </>
         ) : null}
 
         <div className="absolute inset-x-0 -bottom-12 z-10 overflow-y-clip">
@@ -146,7 +179,18 @@ export default function HomepageStage({
             className="w-full"
           >
             {expanded ? (
-              <LastExpensesPanel expanded className="w-full items-stretch">
+              <LastExpensesPanel
+                expanded
+                onSwipeCollapse={
+                  hasExpenses
+                    ? () => {
+                        swipeCollapsedRef.current = true;
+                        toggle(false);
+                      }
+                    : undefined
+                }
+                className="w-full items-stretch"
+              >
                 <div
                   data-testid="counter-slot"
                   style={{
@@ -171,7 +215,7 @@ export default function HomepageStage({
                   type="button"
                   aria-expanded
                   aria-controls="all-expenses-panel"
-                  className="mb-3 self-center"
+                  className="mb-3 hidden self-center sm:inline-flex"
                   variant="secondary"
                   onClick={() => toggle(false)}
                   style={{
@@ -209,8 +253,11 @@ export default function HomepageStage({
                         Show more
                       </Button>
                       <div
+                        ref={swipeHintRef}
+                        tabIndex={-1}
                         data-testid="swipe-up-hint"
                         className="mb-3 flex flex-col items-center gap-1 text-xs text-muted-foreground sm:hidden"
+                        style={{ viewTransitionName: "xpensy-swipe-hint" }}
                       >
                         <SwipeUpArrowIcon
                           aria-hidden="true"

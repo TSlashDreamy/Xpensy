@@ -189,6 +189,20 @@ body {
   animation: swipe-up-hint 1.6s ease-in-out infinite;
 }
 
+@keyframes swipe-down-hint {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@utility animate-swipe-down {
+  animation: swipe-down-hint 1.6s ease-in-out infinite;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -233,7 +247,8 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-swipe-up {
+  .animate-swipe-up,
+  .animate-swipe-down {
     animation: none;
   }
 

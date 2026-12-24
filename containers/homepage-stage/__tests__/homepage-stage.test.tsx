@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { render } from "@/test-utils";
+import { createEvent, render } from "@/test-utils";
 
 import HomepageStage from "../homepage-stage";
 
@@ -332,5 +332,247 @@ describe("HomepageStage", () => {
     const collapsedPanel = screen.getByTestId("last-expenses-panel");
     expect(collapsedPanel.className).toContain("translate-y-7/12");
     expect(collapsedPanel.style.transform).toBe("");
+  });
+
+  it("renders a fixed top collapse drag bar on mobile alongside the desktop Collapse table button", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    const bar = screen.getByTestId("collapse-drag-bar");
+    expect(bar).toHaveTextContent("Swipe down to collapse");
+    expect(bar.className).toContain("fixed");
+    expect(bar.className).toContain("top-0");
+    expect(bar.className).toContain("sm:hidden");
+    expect(bar.querySelector("svg")).toHaveClass("animate-swipe-down");
+    expect(bar.querySelector("svg")).toHaveClass("motion-reduce:animate-none");
+    expect(screen.queryByTestId("swipe-down-hint")).not.toBeInTheDocument();
+
+    const counterSlot = screen.getByTestId("counter-slot");
+    expect(counterSlot).not.toHaveAttribute("data-swipe-collapse-handle");
+    expect(counterSlot.className).not.toContain("touch-pan-x");
+    expect(counterSlot.className).not.toContain("select-none");
+    const pill = screen.getByTestId("expenses-pill");
+    expect(pill).not.toHaveAttribute("data-swipe-collapse-handle");
+    expect(pill.className).not.toContain("touch-pan-x");
+    expect(pill.className).not.toContain("select-none");
+    expect(pill).toHaveStyle({ viewTransitionName: "xpensy-pill" });
+
+    const button = screen.getByTestId("collapse-expenses");
+    expect(button.className).toContain("hidden");
+    expect(button.className).toContain("sm:inline-flex");
+    expect(button.className).not.toContain("sm:hidden");
+  });
+
+  function swipeDown(target: HTMLElement, fromY = 100, toY = 160) {
+    const nowSpy = vi.spyOn(Date, "now");
+    nowSpy.mockReturnValue(0);
+    fireEvent.pointerDown(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: fromY,
+    });
+    nowSpy.mockReturnValue(500);
+    fireEvent.pointerMove(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: toY,
+    });
+    fireEvent.pointerUp(target, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: toY,
+    });
+  }
+
+  function tableRegion(): HTMLElement {
+    const region = screen
+      .getByTestId("all-expenses-table")
+      .querySelector('[role="region"]');
+    if (!(region instanceof HTMLElement)) {
+      throw new Error("table scroll region not found");
+    }
+    return region;
+  }
+
+  it("collapses on a downward swipe from the expanded panel", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+
+    const origins = [
+      () => screen.getByTestId("collapse-drag-bar"),
+      () => screen.getByTestId("expenses-pill"),
+      () => {
+        Object.defineProperty(tableRegion(), "scrollTop", {
+          configurable: true,
+          value: 0,
+        });
+        return screen.getByTestId("all-expenses-table");
+      },
+    ];
+
+    for (const origin of origins) {
+      fireEvent.click(screen.getByTestId("expand-expenses"));
+      swipeDown(origin());
+
+      expect(
+        screen.queryByTestId("all-expenses-table"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("stats")).toBeInTheDocument();
+      const panel = screen.getByTestId("last-expenses-panel");
+      expect(panel.className).toContain("translate-y-7/12");
+      expect(panel.style.transform).toBe("");
+    }
+  });
+
+  it("ignores a downward swipe starting in the table", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    const region = tableRegion();
+    Object.defineProperty(region, "scrollTop", {
+      configurable: true,
+      value: 120,
+    });
+    swipeDown(region);
+
+    expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
+    expect(screen.getByTestId("last-expenses-panel").style.transform).toBe("");
+  });
+
+  it("prevents native scrolling once a swipe claims a table at scrollTop 0", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    const region = tableRegion();
+    Object.defineProperty(region, "scrollTop", {
+      configurable: true,
+      value: 0,
+    });
+    vi.spyOn(Date, "now").mockReturnValue(0);
+    fireEvent.pointerDown(region, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: 100,
+    });
+    const move = createEvent.touchMove(document.body, {
+      touches: [{ clientY: 160 }],
+      changedTouches: [{ clientY: 160 }],
+      cancelable: true,
+    });
+    fireEvent(document.body, move);
+
+    expect(move.defaultPrevented).toBe(true);
+  });
+
+  it("allows a downward swipe on the backdrop without double-collapsing", async () => {
+    let collapseUpdate: (() => void) | undefined;
+    const start = vi.fn((update: () => void) => {
+      if (screen.queryByTestId("all-expenses-table")) {
+        collapseUpdate = update;
+      } else {
+        update();
+      }
+      return { ready: Promise.resolve(), finished: Promise.resolve() };
+    });
+    setStartViewTransition(start);
+
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    expect(start).toHaveBeenCalledTimes(1);
+
+    const backdrop = screen.getByTestId("expenses-backdrop");
+    swipeDown(backdrop);
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(collapseUpdate).toBeTypeOf("function");
+
+    // A touch drag on a button can still synthesize a click on the backdrop.
+    fireEvent.click(backdrop);
+    expect(start).toHaveBeenCalledTimes(2);
+
+    act(() => collapseUpdate?.());
+    expect(screen.queryByTestId("all-expenses-table")).not.toBeInTheDocument();
+  });
+
+  it("ignores a mouse drag on the expanded panel", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    const bar = screen.getByTestId("collapse-drag-bar");
+    const nowSpy = vi.spyOn(Date, "now");
+    nowSpy.mockReturnValue(0);
+    fireEvent.pointerDown(bar, {
+      pointerType: "mouse",
+      pointerId: 1,
+      clientY: 100,
+    });
+    nowSpy.mockReturnValue(500);
+    fireEvent.pointerMove(bar, {
+      pointerType: "mouse",
+      pointerId: 1,
+      clientY: 160,
+    });
+    fireEvent.pointerUp(bar, {
+      pointerType: "mouse",
+      pointerId: 1,
+      clientY: 160,
+    });
+
+    expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
+    expect(screen.getByTestId("last-expenses-panel").style.transform).toBe("");
+  });
+
+  it("focuses the swipe-up hint after a mobile collapse", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("max-width: 639px"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent: () => false,
+        }) as unknown as MediaQueryList,
+    );
+
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    swipeDown(screen.getByTestId("collapse-drag-bar"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("swipe-up-hint")).toHaveFocus(),
+    );
+    expect(screen.getByTestId("expand-expenses")).not.toHaveFocus();
+  });
+
+  it("focuses the hidden desktop expand button after a desktop collapse", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    fireEvent.click(screen.getByTestId("collapse-expenses"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toHaveFocus(),
+    );
   });
 });
