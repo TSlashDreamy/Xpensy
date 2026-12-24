@@ -173,6 +173,31 @@ describe("AllExpensesTable", () => {
     expect(tableContainer?.className).not.toContain("overflow-x-auto");
   });
 
+  it("sizes the scroll viewport against the dynamic viewport height", async () => {
+    renderTable();
+
+    const region = await screen.findByRole("region", { name: "All expenses" });
+    expect(region.className).toContain("max-h-[72dvh]");
+    expect(region.className).not.toMatch(/\bmax-h-\[\d+vh\]/);
+  });
+
+  it("keeps column widths stable between the skeleton and loaded rows", async () => {
+    renderTable();
+
+    const region = await screen.findByRole("region", { name: "All expenses" });
+    expect(region.className).toContain("[scrollbar-gutter:stable]");
+
+    const table = screen.getByRole("table");
+    expect(table.className).toContain("table-fixed");
+    const columns = Array.from(table.querySelectorAll("colgroup col"));
+    expect(columns.map((column) => column.className)).toEqual([
+      "w-[18%]",
+      "w-[42%]",
+      "w-[25%]",
+      "w-[15%]",
+    ]);
+  });
+
   it("debounces search before querying", async () => {
     vi.useFakeTimers();
     try {

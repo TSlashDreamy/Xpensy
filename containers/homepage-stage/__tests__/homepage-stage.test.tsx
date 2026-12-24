@@ -88,6 +88,45 @@ describe("HomepageStage", () => {
     expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
   });
 
+  it("commits the expanded DOM before the view transition captures its new state", async () => {
+    let expandedWhenCaptured = false;
+    setStartViewTransition((update) => {
+      update();
+      expandedWhenCaptured = Boolean(
+        document.querySelector('[data-testid="all-expenses-table"]'),
+      );
+      return { ready: Promise.resolve(), finished: Promise.resolve() };
+    });
+    renderStage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    expect(expandedWhenCaptured).toBe(true);
+  });
+
+  it("commits the collapsed DOM before the view transition captures its new state", async () => {
+    let collapsedWhenCaptured = false;
+    setStartViewTransition((update) => {
+      update();
+      collapsedWhenCaptured =
+        !document.querySelector('[data-testid="all-expenses-table"]') &&
+        Boolean(document.querySelector('[data-testid="expand-expenses"]'));
+      return { ready: Promise.resolve(), finished: Promise.resolve() };
+    });
+    renderStage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    fireEvent.click(screen.getByTestId("collapse-expenses"));
+
+    expect(collapsedWhenCaptured).toBe(true);
+  });
+
   it("uses and feature-detects View Transitions, then focuses search without scrolling", async () => {
     const finished = Promise.resolve();
     const start = vi.fn((update: () => void) => {

@@ -151,31 +151,51 @@ export default function AllExpensesTable({
 
       <div
         ref={scrollRef}
-        className="max-h-[72vh] overflow-x-auto overflow-y-auto overscroll-contain rounded-md border [overflow-anchor:none]"
+        className="max-h-[72dvh] overflow-x-auto overflow-y-auto overscroll-contain rounded-md border [overflow-anchor:none] [scrollbar-gutter:stable]"
         tabIndex={0}
         role="region"
         aria-label="All expenses"
         aria-busy={showInitialLoading}
       >
-        <Table containerClassName="overflow-visible">
+        <Table containerClassName="overflow-visible" className="table-fixed">
+          <colgroup>
+            <col className="w-[18%]" />
+            <col className="w-[42%]" />
+            <col className="w-[25%]" />
+            <col className="w-[15%]" />
+          </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-card">
             <TableRow>
-              <TableHead scope="col" aria-sort={ariaSort("date")}>
+              <TableHead
+                scope="col"
+                aria-sort={ariaSort("date")}
+                className="truncate"
+              >
                 <button type="button" onClick={() => toggleSort("date")}>
                   Date
                 </button>
               </TableHead>
-              <TableHead scope="col" aria-sort={ariaSort("category")}>
+              <TableHead
+                scope="col"
+                aria-sort={ariaSort("category")}
+                className="truncate"
+              >
                 <button type="button" onClick={() => toggleSort("category")}>
                   Category
                 </button>
               </TableHead>
-              <TableHead scope="col" aria-sort={ariaSort("amount")}>
+              <TableHead
+                scope="col"
+                aria-sort={ariaSort("amount")}
+                className="truncate"
+              >
                 <button type="button" onClick={() => toggleSort("amount")}>
                   Amount
                 </button>
               </TableHead>
-              <TableHead scope="col">Action</TableHead>
+              <TableHead scope="col" className="truncate">
+                Action
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody
@@ -237,11 +257,11 @@ export default function AllExpensesTable({
                     data-testid="all-expenses-row"
                     ref={virtualizer.measureElement}
                   >
-                    <TableCell>
+                    <TableCell className="truncate">
                       {format(parseISO(expense.expense_date), "MMM d")}
                     </TableCell>
-                    <TableCell>{expense.category}</TableCell>
-                    <TableCell>
+                    <TableCell className="truncate">{expense.category}</TableCell>
+                    <TableCell className="truncate">
                       <PrivateAmount
                         value={`${symbolByCode[expense.currency] ?? expense.currency} ${amountFormatter.format(expense.amount)}`}
                       />

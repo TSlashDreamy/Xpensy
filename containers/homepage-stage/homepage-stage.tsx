@@ -5,6 +5,7 @@ import { RiCollapseVerticalLine as CollapseIcon } from "@remixicon/react";
 import { RiHistoryLine as HistoryIcon } from "@remixicon/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export default function HomepageStage({
     const transitionId = ++transitionIdRef.current;
 
     function update() {
-      setExpanded(next);
+      flushSync(() => setExpanded(next));
     }
 
     const start = (
