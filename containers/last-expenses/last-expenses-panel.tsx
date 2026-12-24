@@ -6,18 +6,34 @@ import { useSwipeReveal } from "./hooks/use-swipe-reveal";
 
 import type { ReactNode } from "react";
 
+// The pill sits at the top of the panel; fade it out as a second swipe lifts
+// the panel toward the top clip edge so it dissolves instead of being cut.
+const PILL_FADE_PULL_PX = 15;
+const PILL_MASK_END_PX = 20;
+const MASK_SOFT_END_PX = 74;
+
 export default function LastExpensesPanel({
   children,
   expanded = false,
+  onSwipeExpand,
   className: classNameProp,
 }: {
   children: ReactNode;
   expanded?: boolean;
+  onSwipeExpand?: () => void;
   className?: string;
 }) {
-  const { panelRef, offset, isDragging, handlers } = useSwipeReveal();
+  const { panelRef, offset, expandPull, isDragging, handlers } = useSwipeReveal({
+    onSwipeExpand,
+    disabled: expanded,
+  });
 
   const touchEngaged = offset !== null;
+  const pillMaskAlpha = Math.max(0, 1 - expandPull / PILL_FADE_PULL_PX);
+  const topMask =
+    !expanded && expandPull > 0
+      ? `linear-gradient(to bottom, rgba(0, 0, 0, ${pillMaskAlpha}) 0px, rgba(0, 0, 0, ${pillMaskAlpha}) ${PILL_MASK_END_PX}px, black ${MASK_SOFT_END_PX}px)`
+      : undefined;
   const className = cn(
     "flex flex-col gap-3.5 shrink-0",
     expanded
@@ -45,7 +61,12 @@ export default function LastExpensesPanel({
       data-testid="last-expenses-panel"
       className={className}
       style={
-        touchEngaged ? { transform: `translateY(${offset}px)` } : undefined
+        touchEngaged
+          ? {
+              transform: `translateY(${offset - expandPull}px)`,
+              ...(topMask ? { maskImage: topMask, WebkitMaskImage: topMask } : null),
+            }
+          : undefined
       }
       {...handlers}
     >

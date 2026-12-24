@@ -175,6 +175,20 @@ body {
 }
 
 /* Overrides */
+@keyframes swipe-up-hint {
+  0%,
+  100% {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@utility animate-swipe-up {
+  animation: swipe-up-hint 1.6s ease-in-out infinite;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -219,6 +233,10 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-swipe-up {
+    animation: none;
+  }
+
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

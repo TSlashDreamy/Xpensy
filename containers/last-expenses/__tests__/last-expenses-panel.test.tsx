@@ -238,4 +238,215 @@ describe("LastExpensesPanel", () => {
     ]);
     expect(panel.style.transform).toBe("");
   });
+
+  it("calls onSwipeExpand on an upward swipe from the revealed panel", () => {
+    const onSwipeExpand = vi.fn();
+    render(
+      <LastExpensesPanel onSwipeExpand={onSwipeExpand}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 20, now: 500 },
+      { type: "pointerUp", clientY: 20, now: 500 },
+    ]);
+    expect(panel.style.transform).toBe("translateY(0px)");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 20, now: 1000 },
+      { type: "pointerMove", clientY: -20, now: 1500 },
+      { type: "pointerUp", clientY: -20, now: 1500 },
+    ]);
+
+    expect(onSwipeExpand).toHaveBeenCalledTimes(1);
+    expect(panel.style.transform).toBe("translateY(-32px)");
+  });
+
+  it("does not call onSwipeExpand on the first swipe from hidden", () => {
+    const onSwipeExpand = vi.fn();
+    render(
+      <LastExpensesPanel onSwipeExpand={onSwipeExpand}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: -500, now: 500 },
+      { type: "pointerUp", clientY: -500, now: 500 },
+    ]);
+
+    expect(onSwipeExpand).not.toHaveBeenCalled();
+    expect(panel.style.transform).toBe("translateY(0px)");
+  });
+
+  it("does not call onSwipeExpand on a short drag from revealed", () => {
+    const onSwipeExpand = vi.fn();
+    render(
+      <LastExpensesPanel onSwipeExpand={onSwipeExpand}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 20, now: 500 },
+      { type: "pointerUp", clientY: 20, now: 500 },
+    ]);
+    drag(panel, [
+      { type: "pointerDown", clientY: 20, now: 1000 },
+      { type: "pointerMove", clientY: 10, now: 1500 },
+      { type: "pointerUp", clientY: 10, now: 1500 },
+    ]);
+
+    expect(onSwipeExpand).not.toHaveBeenCalled();
+  });
+
+  it("clears the touch offset on mouse pointerenter", () => {
+    render(
+      <LastExpensesPanel>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 80, now: 500 },
+      { type: "pointerUp", clientY: 80, now: 500 },
+    ]);
+    expect(panel.style.transform).toBe(`translateY(${MAX}px)`);
+
+    fireEvent.pointerOver(panel, {
+      pointerType: "mouse",
+      pointerId: 1,
+      relatedTarget: document.body,
+    });
+
+    expect(panel.style.transform).toBe("");
+    expect(panel.className).toContain("translate-y-7/12");
+    expect(panel.className).toContain("hover:translate-y-0");
+  });
+
+  it("resets the touch offset when expanded", () => {
+    const { rerender } = render(
+      <LastExpensesPanel>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 20, now: 500 },
+      { type: "pointerUp", clientY: 20, now: 500 },
+    ]);
+    expect(panel.style.transform).toBe("translateY(0px)");
+
+    rerender(
+      <LastExpensesPanel expanded>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    rerender(
+      <LastExpensesPanel>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+
+    expect(panel.style.transform).toBe("");
+    expect(panel.className).toContain("translate-y-7/12");
+  });
+
+  it("slides up subtly while swiping up from the revealed panel", () => {
+    const onSwipeExpand = vi.fn();
+    render(
+      <LastExpensesPanel onSwipeExpand={onSwipeExpand}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 20, now: 500 },
+      { type: "pointerUp", clientY: 20, now: 500 },
+    ]);
+    expect(panel.style.transform).toBe("translateY(0px)");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 1000 },
+      { type: "pointerMove", clientY: 76, now: 1250 },
+    ]);
+    expect(panel.style.transform).toBe("translateY(-24px)");
+    expect(onSwipeExpand).not.toHaveBeenCalled();
+
+    drag(panel, [{ type: "pointerMove", clientY: 40, now: 1400 }]);
+    expect(panel.style.transform).toBe("translateY(-32px)");
+
+    drag(panel, [
+      { type: "pointerMove", clientY: 86, now: 2000 },
+      { type: "pointerUp", clientY: 86, now: 2000 },
+    ]);
+    expect(panel.style.transform).toBe("translateY(0px)");
+    expect(onSwipeExpand).not.toHaveBeenCalled();
+  });
+
+  it("does not slide up on a second swipe when onSwipeExpand is absent", () => {
+    render(
+      <LastExpensesPanel>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 20, now: 500 },
+      { type: "pointerUp", clientY: 20, now: 500 },
+    ]);
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 1000 },
+      { type: "pointerMove", clientY: 60, now: 1250 },
+    ]);
+
+    expect(panel.style.transform).toBe("translateY(0px)");
+  });
+
+  it("fades the pill with a top mask as the second swipe pulls up", () => {
+    const onSwipeExpand = vi.fn();
+    render(
+      <LastExpensesPanel onSwipeExpand={onSwipeExpand}>
+        <span>cards</span>
+      </LastExpensesPanel>,
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 20, now: 500 },
+      { type: "pointerUp", clientY: 20, now: 500 },
+    ]);
+    expect(panel.style.maskImage).toBe("");
+
+    drag(panel, [
+      { type: "pointerDown", clientY: 100, now: 1000 },
+      { type: "pointerMove", clientY: 88, now: 1250 },
+    ]);
+    expect(panel.style.maskImage).toContain("rgba(0, 0, 0, 0.5)");
+
+    drag(panel, [{ type: "pointerMove", clientY: 76, now: 2000 }]);
+    expect(panel.style.maskImage).toContain("rgba(0, 0, 0, 0)");
+
+    drag(panel, [
+      { type: "pointerMove", clientY: 86, now: 2500 },
+      { type: "pointerUp", clientY: 86, now: 2500 },
+    ]);
+    expect(panel.style.maskImage).toBe("");
+  });
 });

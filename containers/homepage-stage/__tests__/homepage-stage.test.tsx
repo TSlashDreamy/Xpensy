@@ -11,11 +11,11 @@ import { render } from "@/test-utils";
 
 import HomepageStage from "../homepage-stage";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const pendingPreview = new Promise<void>(() => {});
 
-function SuspendedPreview() {
+function SuspendedPreview(): ReactNode {
   throw pendingPreview;
 }
 
@@ -173,7 +173,7 @@ describe("HomepageStage", () => {
           addEventListener() {},
           removeEventListener() {},
           dispatchEvent: () => false,
-        }) as MediaQueryList,
+        }) as unknown as MediaQueryList,
     );
     const start = vi.fn();
     setStartViewTransition(
@@ -255,5 +255,82 @@ describe("HomepageStage", () => {
       expect(screen.queryByTestId("expenses-backdrop")).not.toBeInTheDocument(),
     );
     expect(screen.getByText("stats")).toBeInTheDocument();
+  });
+
+  it("renders a non-button mobile swipe hint alongside the desktop Show more button", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+
+    const hint = screen.getByTestId("swipe-up-hint");
+    expect(hint).toHaveTextContent("Swipe up to show more");
+    expect(hint.tagName).not.toBe("BUTTON");
+    expect(hint.className).toContain("sm:hidden");
+    expect(hint.querySelector("svg")).toHaveClass("animate-swipe-up");
+
+    const button = screen.getByTestId("expand-expenses");
+    expect(button.className).toContain("hidden");
+    expect(button.className).toContain("sm:inline-flex");
+  });
+
+  it("does not render the swipe hint when there are no expenses", () => {
+    renderStage({ expensesCount: 0 });
+    expect(screen.queryByTestId("swipe-up-hint")).not.toBeInTheDocument();
+  });
+
+  it("expands on a second swipe up and restores the hidden peek on collapse", async () => {
+    Element.prototype.setPointerCapture = vi.fn();
+    Element.prototype.releasePointerCapture = vi.fn();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      height: 120,
+    } as DOMRect);
+    const nowSpy = vi.spyOn(Date, "now");
+
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    const panel = screen.getByTestId("last-expenses-panel");
+
+    function swipe(
+      fromY: number,
+      toY: number,
+      fromTime: number,
+      toTime: number,
+    ) {
+      nowSpy.mockReturnValue(fromTime);
+      fireEvent.pointerDown(panel, {
+        pointerType: "touch",
+        pointerId: 1,
+        clientY: fromY,
+      });
+      nowSpy.mockReturnValue(toTime);
+      fireEvent.pointerMove(panel, {
+        pointerType: "touch",
+        pointerId: 1,
+        clientY: toY,
+      });
+      fireEvent.pointerUp(panel, {
+        pointerType: "touch",
+        pointerId: 1,
+        clientY: toY,
+      });
+    }
+
+    swipe(100, 20, 0, 500);
+    expect(panel.style.transform).toBe("translateY(0px)");
+    expect(screen.queryByTestId("all-expenses-table")).not.toBeInTheDocument();
+
+    swipe(20, -20, 1000, 1500);
+    expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("collapse-expenses"));
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    const collapsedPanel = screen.getByTestId("last-expenses-panel");
+    expect(collapsedPanel.className).toContain("translate-y-7/12");
+    expect(collapsedPanel.style.transform).toBe("");
   });
 });
