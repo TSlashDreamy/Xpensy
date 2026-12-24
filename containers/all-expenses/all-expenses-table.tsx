@@ -1,5 +1,6 @@
 "use client";
 
+import { RiSortAsc, RiSortDesc } from "@remixicon/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { format, parseISO } from "date-fns";
@@ -35,6 +36,9 @@ interface AllExpensesTableProps {
 const PAGE_SIZE = 25;
 const MAX_SKELETON_ROWS = 20;
 const SEARCH_DEBOUNCE_MS = 300;
+const SORT_BUTTON_CLASS =
+  "inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm py-1 text-left transition-colors hover:bg-muted/60";
+const CELL_CLASS = "px-1.5 truncate";
 
 function sortLabel(sortBy: ExpenseSortBy, sortDir: SortDirection) {
   const column =
@@ -124,6 +128,18 @@ export default function AllExpensesTable({
     return sort.sortDir === "asc" ? "ascending" : "descending";
   }
 
+  function sortIcon(column: ExpenseSortBy) {
+    if (sort.sortBy !== column) return null;
+    const Icon = sort.sortDir === "asc" ? RiSortAsc : RiSortDesc;
+    return (
+      <Icon
+        aria-hidden="true"
+        className="size-3 shrink-0"
+        data-testid={`sort-${sort.sortDir}-icon`}
+      />
+    );
+  }
+
   const virtualItems = virtualizer.getVirtualItems();
   const totalSize = virtualizer.getTotalSize();
   const paddingTop = virtualItems[0]?.start ?? 0;
@@ -159,41 +175,56 @@ export default function AllExpensesTable({
       >
         <Table containerClassName="overflow-visible" className="table-fixed">
           <colgroup>
-            <col className="w-[18%]" />
-            <col className="w-[42%]" />
-            <col className="w-[25%]" />
-            <col className="w-[15%]" />
+            <col className="w-[22%]" />
+            <col className="w-[33%]" />
+            <col className="w-[29%]" />
+            <col className="w-[16%]" />
           </colgroup>
           <TableHeader className="sticky top-0 z-10 bg-card">
             <TableRow>
               <TableHead
                 scope="col"
                 aria-sort={ariaSort("date")}
-                className="truncate"
+                className={CELL_CLASS}
               >
-                <button type="button" onClick={() => toggleSort("date")}>
-                  Date
+                <button
+                  type="button"
+                  onClick={() => toggleSort("date")}
+                  className={SORT_BUTTON_CLASS}
+                >
+                  <span className="truncate">Date</span>
+                  {sortIcon("date")}
                 </button>
               </TableHead>
               <TableHead
                 scope="col"
                 aria-sort={ariaSort("category")}
-                className="truncate"
+                className={CELL_CLASS}
               >
-                <button type="button" onClick={() => toggleSort("category")}>
-                  Category
+                <button
+                  type="button"
+                  onClick={() => toggleSort("category")}
+                  className={SORT_BUTTON_CLASS}
+                >
+                  <span className="truncate">Category</span>
+                  {sortIcon("category")}
                 </button>
               </TableHead>
               <TableHead
                 scope="col"
                 aria-sort={ariaSort("amount")}
-                className="truncate"
+                className={CELL_CLASS}
               >
-                <button type="button" onClick={() => toggleSort("amount")}>
-                  Amount
+                <button
+                  type="button"
+                  onClick={() => toggleSort("amount")}
+                  className={SORT_BUTTON_CLASS}
+                >
+                  <span className="truncate">Amount</span>
+                  {sortIcon("amount")}
                 </button>
               </TableHead>
-              <TableHead scope="col" className="truncate">
+              <TableHead scope="col" className={CELL_CLASS}>
                 Action
               </TableHead>
             </TableRow>
@@ -212,16 +243,16 @@ export default function AllExpensesTable({
                     key={`loading-${index}`}
                     data-testid="all-expenses-loading-row"
                   >
-                    <TableCell>
+                    <TableCell className={CELL_CLASS}>
                       <Skeleton className="h-3.5 w-10" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={CELL_CLASS}>
                       <Skeleton className="h-3.5 w-20" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={CELL_CLASS}>
                       <Skeleton className="h-3.5 w-16" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={CELL_CLASS}>
                       <Skeleton className="h-7 w-7" />
                     </TableCell>
                   </TableRow>
@@ -257,11 +288,13 @@ export default function AllExpensesTable({
                     data-testid="all-expenses-row"
                     ref={virtualizer.measureElement}
                   >
-                    <TableCell className="truncate">
+                    <TableCell className={CELL_CLASS}>
                       {format(parseISO(expense.expense_date), "MMM d")}
                     </TableCell>
-                    <TableCell className="truncate">{expense.category}</TableCell>
-                    <TableCell className="truncate">
+                    <TableCell className={CELL_CLASS}>
+                      {expense.category}
+                    </TableCell>
+                    <TableCell className={CELL_CLASS}>
                       <PrivateAmount
                         value={`${symbolByCode[expense.currency] ?? expense.currency} ${amountFormatter.format(expense.amount)}`}
                       />

@@ -5,6 +5,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -159,6 +160,49 @@ describe("AllExpensesTable", () => {
     );
   });
 
+  it("shows the active sort direction icon only on the sorted column", async () => {
+    renderTable();
+    await screen.findByTestId("all-expenses-row");
+
+    const dateButton = screen.getByRole("button", { name: "Date" });
+    expect(
+      within(dateButton).getByTestId("sort-desc-icon"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("button", { name: "Category" })).queryByTestId(
+        /sort-.*-icon/,
+      ),
+    ).not.toBeInTheDocument();
+
+    const amountButton = screen.getByRole("button", { name: "Amount" });
+    fireEvent.click(amountButton);
+    await waitFor(() =>
+      expect(
+        within(amountButton).getByTestId("sort-asc-icon"),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      within(dateButton).queryByTestId(/sort-.*-icon/),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(amountButton);
+    await waitFor(() =>
+      expect(
+        within(amountButton).getByTestId("sort-desc-icon"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("gives sort buttons a pointer cursor and subtle hover background", () => {
+    renderTable();
+
+    for (const name of ["Date", "Category", "Amount"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.className).toContain("cursor-pointer");
+      expect(button.className).toContain("hover:bg-muted");
+    }
+  });
+
   it("scrolls the viewport in both axes while keeping the table unwrapped", async () => {
     renderTable();
 
@@ -191,11 +235,22 @@ describe("AllExpensesTable", () => {
     expect(table.className).toContain("table-fixed");
     const columns = Array.from(table.querySelectorAll("colgroup col"));
     expect(columns.map((column) => column.className)).toEqual([
-      "w-[18%]",
-      "w-[42%]",
-      "w-[25%]",
-      "w-[15%]",
+      "w-[22%]",
+      "w-[33%]",
+      "w-[29%]",
+      "w-[16%]",
     ]);
+  });
+
+  it("keeps sort icons next to labels with a small gap in compact header cells", () => {
+    renderTable();
+
+    for (const name of ["Date", "Category", "Amount"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.className).toContain("gap-0.5");
+      expect(button.className).not.toContain("justify-between");
+      expect(button.parentElement?.className).toContain("px-1.5");
+    }
   });
 
   it("debounces search before querying", async () => {
