@@ -167,7 +167,7 @@ export default function AllExpensesTable({
 
       <div
         ref={scrollRef}
-        className="max-h-[74dvh] mb-3 overflow-x-auto overflow-y-auto overscroll-contain rounded-md border [overflow-anchor:none] [scrollbar-gutter:stable]"
+        className="max-h-[73dvh] mb-3 overflow-x-auto overflow-y-auto overscroll-contain rounded-md border [overflow-anchor:none] [scrollbar-gutter:stable]"
         tabIndex={0}
         role="region"
         aria-label="All expenses"

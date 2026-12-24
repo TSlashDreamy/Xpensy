@@ -538,7 +538,7 @@ describe("HomepageStage", () => {
     expect(screen.getByTestId("last-expenses-panel").style.transform).toBe("");
   });
 
-  it("focuses the swipe-up hint after a mobile collapse", async () => {
+  it("does not focus the swipe-up hint after a mobile collapse", async () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
         ({
@@ -557,9 +557,9 @@ describe("HomepageStage", () => {
     fireEvent.click(screen.getByTestId("expand-expenses"));
     swipeDown(screen.getByTestId("collapse-drag-bar"));
 
-    await waitFor(() =>
-      expect(screen.getByTestId("swipe-up-hint")).toHaveFocus(),
-    );
+    await act(async () => {});
+    expect(document.body).toHaveFocus();
+    expect(screen.getByTestId("swipe-up-hint")).not.toHaveFocus();
     expect(screen.getByTestId("expand-expenses")).not.toHaveFocus();
   });
 

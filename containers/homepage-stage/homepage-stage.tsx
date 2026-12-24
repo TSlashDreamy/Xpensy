@@ -50,23 +50,24 @@ export default function HomepageStage({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
-  const swipeHintRef = useRef<HTMLDivElement>(null);
-  const pendingFocusRef = useRef<"search" | "expand" | null>(null);
+  const pendingFocusRef = useRef<boolean | null>(null);
   const swipeCollapsedRef = useRef(false);
   const transitionIdRef = useRef(0);
 
-  useEffect(() => {
-    const target = pendingFocusRef.current;
-    if (!target) return;
-
-    pendingFocusRef.current = null;
-    if (target === "search") {
+  function focusAfterToggle(next: boolean) {
+    if (next) {
       searchInputRef.current?.focus({ preventScroll: true });
-    } else if (window.matchMedia("(max-width: 639px)").matches) {
-      swipeHintRef.current?.focus({ preventScroll: true });
-    } else {
+    } else if (!window.matchMedia("(max-width: 639px)").matches) {
       expandButtonRef.current?.focus({ preventScroll: true });
     }
+  }
+
+  useEffect(() => {
+    const next = pendingFocusRef.current;
+    if (next === null) return;
+
+    pendingFocusRef.current = null;
+    focusAfterToggle(next);
   }, [expanded]);
 
   function toggle(next: boolean) {
@@ -84,7 +85,7 @@ export default function HomepageStage({
     ).startViewTransition;
 
     if (prefersReducedMotion || typeof start !== "function") {
-      pendingFocusRef.current = next ? "search" : "expand";
+      pendingFocusRef.current = next;
       update();
       return;
     }
@@ -93,14 +94,7 @@ export default function HomepageStage({
     void transition.ready.catch(() => {});
     void transition.finished.then(() => {
       if (transitionId !== transitionIdRef.current) return;
-
-      if (next) {
-        searchInputRef.current?.focus({ preventScroll: true });
-      } else if (window.matchMedia("(max-width: 639px)").matches) {
-        swipeHintRef.current?.focus({ preventScroll: true });
-      } else {
-        expandButtonRef.current?.focus({ preventScroll: true });
-      }
+      focusAfterToggle(next);
     });
   }
 
@@ -253,8 +247,6 @@ export default function HomepageStage({
                         Show more
                       </Button>
                       <div
-                        ref={swipeHintRef}
-                        tabIndex={-1}
                         data-testid="swipe-up-hint"
                         className="mb-3 flex flex-col items-center gap-1 text-xs text-muted-foreground sm:hidden"
                         style={{ viewTransitionName: "xpensy-swipe-hint" }}
