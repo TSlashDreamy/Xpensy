@@ -50,14 +50,17 @@ export default function HomepageStage({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileSwipeZoneRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<boolean | null>(null);
   const swipeCollapsedRef = useRef(false);
   const transitionIdRef = useRef(0);
 
   function focusAfterToggle(next: boolean) {
+    if (window.matchMedia("(max-width: 639px)").matches) return;
+
     if (next) {
       searchInputRef.current?.focus({ preventScroll: true });
-    } else if (!window.matchMedia("(max-width: 639px)").matches) {
+    } else {
       expandButtonRef.current?.focus({ preventScroll: true });
     }
   }
@@ -167,10 +170,26 @@ export default function HomepageStage({
           </>
         ) : null}
 
-        <div className="absolute inset-x-0 -bottom-12 z-10 overflow-y-clip">
+        {!expanded && hasExpenses ? (
+          <div
+            ref={mobileSwipeZoneRef}
+            data-testid="mobile-preview-swipe-zone"
+            aria-hidden="true"
+            className="fixed inset-x-0 bottom-0 z-20 h-[30dvh] touch-pan-x select-none sm:hidden"
+          />
+        ) : null}
+
+        <div
+          data-testid="expenses-panel-anchor"
+          className={`absolute inset-x-0 -bottom-12 z-10 ${
+            expanded
+              ? "top-5 flex flex-col overflow-y-auto pt-3 sm:pt-0"
+              : "overflow-y-clip"
+          }`}
+        >
           <div
             style={{ viewTransitionName: "xpensy-expenses-panel" }}
-            className="w-full"
+            className="flex grow w-full flex-col"
           >
             {expanded ? (
               <LastExpensesPanel
@@ -183,7 +202,7 @@ export default function HomepageStage({
                       }
                     : undefined
                 }
-                className="w-full items-stretch"
+                className="grow w-full items-stretch"
               >
                 <div
                   data-testid="counter-slot"
@@ -209,7 +228,7 @@ export default function HomepageStage({
                   type="button"
                   aria-expanded
                   aria-controls="all-expenses-panel"
-                  className="mb-3 hidden self-center sm:inline-flex"
+                  className="mb-3 mt-auto hidden self-center sm:inline-flex"
                   variant="secondary"
                   onClick={() => toggle(false)}
                   style={{
@@ -223,6 +242,7 @@ export default function HomepageStage({
             ) : (
               <LastExpensesPanel
                 onSwipeExpand={hasExpenses ? () => toggle(true) : undefined}
+                swipeTriggerRef={mobileSwipeZoneRef}
               >
                 <Suspense fallback={previewFallback}>
                   {pill}

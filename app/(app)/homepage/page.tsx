@@ -25,11 +25,13 @@ export default async function Homepage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="w-full flex justify-end">
-        <Button data-icon="inline-start" variant="secondary">
-          <CollectionsIcon /> Personal expenses
-        </Button>
-      </div>
+      <Button
+        data-icon="inline-start"
+        variant="secondary"
+        className="absolute top-0 right-0"
+      >
+        <CollectionsIcon /> Personal expenses
+      </Button>
       <HomepageStage
         stats={
           <Suspense fallback={<ExpenseLimitStatsSkeleton />}>

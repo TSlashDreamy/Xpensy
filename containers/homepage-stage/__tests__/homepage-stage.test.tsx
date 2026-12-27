@@ -277,6 +277,64 @@ describe("HomepageStage", () => {
   it("does not render the swipe hint when there are no expenses", () => {
     renderStage({ expensesCount: 0 });
     expect(screen.queryByTestId("swipe-up-hint")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("mobile-preview-swipe-zone"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders a larger mobile swipe zone that reveals the preview cards", async () => {
+    Element.prototype.setPointerCapture = vi.fn();
+    Element.prototype.releasePointerCapture = vi.fn();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      height: 120,
+    } as DOMRect);
+    const nowSpy = vi.spyOn(Date, "now");
+
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+
+    const zone = screen.getByTestId("mobile-preview-swipe-zone");
+    expect(zone.className).toContain("fixed");
+    expect(zone.className).toContain("bottom-0");
+    expect(zone.className).toContain("sm:hidden");
+
+    nowSpy.mockReturnValue(0);
+    fireEvent.pointerDown(zone, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: 400,
+    });
+    nowSpy.mockReturnValue(500);
+    fireEvent.pointerMove(zone, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: 340,
+    });
+    fireEvent.pointerUp(zone, {
+      pointerType: "touch",
+      pointerId: 1,
+      clientY: 340,
+    });
+
+    expect(screen.getByTestId("last-expenses-panel").style.transform).toBe(
+      "translateY(0px)",
+    );
+    expect(screen.queryByTestId("all-expenses-table")).not.toBeInTheDocument();
+  });
+
+  it("removes the mobile swipe zone once the table is expanded", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    expect(screen.getByTestId("mobile-preview-swipe-zone")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    expect(
+      screen.queryByTestId("mobile-preview-swipe-zone"),
+    ).not.toBeInTheDocument();
   });
 
   it("expands on a second swipe up and restores the hidden peek on collapse", async () => {
@@ -332,6 +390,31 @@ describe("HomepageStage", () => {
     const collapsedPanel = screen.getByTestId("last-expenses-panel");
     expect(collapsedPanel.className).toContain("translate-y-7/12");
     expect(collapsedPanel.style.transform).toBe("");
+  });
+
+  it("pins the expanded panel to the top and keeps the collapsed panel at the bottom", async () => {
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+
+    const anchor = screen.getByTestId("expenses-panel-anchor");
+    expect(anchor.className).toContain("-bottom-12");
+    expect(anchor.className).toContain("overflow-y-clip");
+    expect(anchor.className).not.toContain("top-0");
+
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    expect(anchor.className).toContain("top-0");
+    expect(anchor.className).toContain("-bottom-12");
+    expect(anchor.className).toContain("flex");
+    expect(anchor.className).toContain("flex-col");
+    expect(anchor.className).toContain("overflow-y-auto");
+    expect(screen.getByTestId("last-expenses-panel").className).toContain(
+      "grow",
+    );
+    expect(screen.getByTestId("collapse-expenses").className).toContain(
+      "mt-auto",
+    );
   });
 
   it("renders a fixed top collapse drag bar on mobile alongside the desktop Collapse table button", async () => {
@@ -536,6 +619,31 @@ describe("HomepageStage", () => {
 
     expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
     expect(screen.getByTestId("last-expenses-panel").style.transform).toBe("");
+  });
+
+  it("does not focus the search input after a mobile expand", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("max-width: 639px"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent: () => false,
+        }) as unknown as MediaQueryList,
+    );
+
+    renderStage();
+    await waitFor(() =>
+      expect(screen.getByTestId("expand-expenses")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    await act(async () => {});
+    expect(screen.getByTestId("all-expenses-table")).toBeInTheDocument();
+    expect(screen.getByTestId("all-expenses-search")).not.toHaveFocus();
+    expect(screen.getByTestId("collapse-drag-bar")).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
   });
 
   it("does not focus the swipe-up hint after a mobile collapse", async () => {

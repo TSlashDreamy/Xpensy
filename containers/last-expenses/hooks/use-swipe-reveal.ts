@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type PointerEvent,
+  type RefObject,
 } from "react";
 
 import { clampOffset, HIDDEN_RATIO, snapOffset } from "../snap-offset";
@@ -14,14 +15,18 @@ import { recentVelocity, type DragSample } from "./drag-velocity";
 const EXPAND_SWIPE_THRESHOLD_PX = 32;
 const EXPAND_PREVIEW_MAX_PX = EXPAND_SWIPE_THRESHOLD_PX;
 
+type SwipePointerEvent = PointerEvent<HTMLDivElement> | globalThis.PointerEvent;
+
 interface UseSwipeRevealOptions {
   onSwipeExpand?: () => void;
   disabled?: boolean;
+  extraTriggerRef?: RefObject<HTMLElement | null>;
 }
 
 export function useSwipeReveal({
   onSwipeExpand,
   disabled = false,
+  extraTriggerRef,
 }: UseSwipeRevealOptions = {}) {
   const panelRef = useRef<HTMLDivElement>(null);
   const startYRef = useRef(0);
@@ -45,12 +50,12 @@ export function useSwipeReveal({
     if (disabled) reset();
   }, [disabled, reset]);
 
-  function handlePointerEnter(event: PointerEvent<HTMLDivElement>) {
+  function handlePointerEnter(event: SwipePointerEvent) {
     // A mouse taking over from touch must fall back to the hover CSS path.
     if (event.pointerType === "mouse") reset();
   }
 
-  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+  function handlePointerDown(event: SwipePointerEvent) {
     if (event.pointerType === "mouse") {
       reset();
       return;
@@ -66,8 +71,12 @@ export function useSwipeReveal({
     currentOffsetRef.current = startOffset;
     samplesRef.current = [{ y: event.clientY, time: Date.now() }];
 
-    if (typeof event.currentTarget.setPointerCapture === "function") {
-      event.currentTarget.setPointerCapture(event.pointerId);
+    const target = event.currentTarget;
+    if (
+      target instanceof Element &&
+      typeof target.setPointerCapture === "function"
+    ) {
+      target.setPointerCapture(event.pointerId);
     }
 
     setTouchOffset(startOffset);
@@ -75,7 +84,7 @@ export function useSwipeReveal({
     setIsDragging(true);
   }
 
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+  function handlePointerMove(event: SwipePointerEvent) {
     if (!isDragging) return;
 
     samplesRef.current.push({ y: event.clientY, time: Date.now() });
@@ -99,13 +108,14 @@ export function useSwipeReveal({
     );
   }
 
-  function finishDrag(event: PointerEvent<HTMLDivElement>) {
+  function finishDrag(event: SwipePointerEvent) {
     if (!isDragging) return;
 
     setIsDragging(false);
 
     const target = event.currentTarget;
     if (
+      target instanceof Element &&
       typeof target.hasPointerCapture === "function" &&
       typeof target.releasePointerCapture === "function" &&
       target.hasPointerCapture(event.pointerId)
@@ -140,17 +150,37 @@ export function useSwipeReveal({
     if (shouldExpand) onSwipeExpand?.();
   }
 
+  const handlers = {
+    onPointerEnter: handlePointerEnter,
+    onPointerDown: handlePointerDown,
+    onPointerMove: handlePointerMove,
+    onPointerUp: finishDrag,
+    onPointerCancel: finishDrag,
+  };
+
+  useEffect(() => {
+    const target = extraTriggerRef?.current;
+    if (!target) return;
+
+    const entries = Object.entries(handlers).map(
+      ([name, handler]) =>
+        [name.slice(2).toLowerCase(), handler as EventListener] as const,
+    );
+    for (const [type, handler] of entries) {
+      target.addEventListener(type, handler);
+    }
+    return () => {
+      for (const [type, handler] of entries) {
+        target.removeEventListener(type, handler);
+      }
+    };
+  });
+
   return {
     panelRef,
     offset: touchOffset,
     expandPull,
     isDragging,
-    handlers: {
-      onPointerEnter: handlePointerEnter,
-      onPointerDown: handlePointerDown,
-      onPointerMove: handlePointerMove,
-      onPointerUp: finishDrag,
-      onPointerCancel: finishDrag,
-    },
+    handlers,
   };
 }

@@ -1,8 +1,22 @@
+import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cleanup, fireEvent, render, screen } from "@/test-utils";
 
 import LastExpensesPanel from "../last-expenses-panel";
+
+function PanelWithTrigger() {
+  const triggerRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <>
+      <div ref={triggerRef} data-testid="swipe-zone" />
+      <LastExpensesPanel swipeTriggerRef={triggerRef}>
+        <span>cards</span>
+      </LastExpensesPanel>
+    </>
+  );
+}
 
 const HEIGHT = 120;
 const MAX = HEIGHT * (7 / 12); // 70
@@ -65,6 +79,20 @@ describe("LastExpensesPanel", () => {
 
     expect(panel.style.transform).toBe("translateY(0px)");
     expect(panel.className).not.toContain("translate-y-7/12");
+  });
+
+  it("reveals on an upward swipe from an external trigger element", () => {
+    render(<PanelWithTrigger />);
+    const panel = screen.getByTestId("last-expenses-panel");
+    const zone = screen.getByTestId("swipe-zone");
+
+    drag(zone, [
+      { type: "pointerDown", clientY: 100, now: 0 },
+      { type: "pointerMove", clientY: 40, now: 500 },
+      { type: "pointerUp", clientY: 40, now: 500 },
+    ]);
+
+    expect(panel.style.transform).toBe("translateY(0px)");
   });
 
   it("stays hidden on a slow short swipe", () => {

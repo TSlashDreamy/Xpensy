@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useSwipeCollapse } from "./hooks/use-swipe-collapse";
 import { useSwipeReveal } from "./hooks/use-swipe-reveal";
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 // The pill sits at the top of the panel; fade it out as a second swipe lifts
 // the panel toward the top clip edge so it dissolves instead of being cut.
@@ -18,18 +18,21 @@ export default function LastExpensesPanel({
   expanded = false,
   onSwipeExpand,
   onSwipeCollapse,
+  swipeTriggerRef,
   className: classNameProp,
 }: {
   children: ReactNode;
   expanded?: boolean;
   onSwipeExpand?: () => void;
   onSwipeCollapse?: () => void;
+  swipeTriggerRef?: RefObject<HTMLElement | null>;
   className?: string;
 }) {
   const { panelRef, offset, expandPull, isDragging, handlers } = useSwipeReveal(
     {
       onSwipeExpand,
       disabled: expanded,
+      extraTriggerRef: swipeTriggerRef,
     },
   );
   const { collapsePull, isDragging: collapseDragging } = useSwipeCollapse({
