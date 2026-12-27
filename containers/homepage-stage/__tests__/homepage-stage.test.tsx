@@ -404,8 +404,9 @@ describe("HomepageStage", () => {
     expect(anchor.className).not.toContain("top-0");
 
     fireEvent.click(screen.getByTestId("expand-expenses"));
-    expect(anchor.className).toContain("top-0");
+    expect(anchor.className).toContain("top-7");
     expect(anchor.className).toContain("-bottom-12");
+    expect(anchor.className).toContain("sm:pt-0");
     expect(anchor.className).toContain("flex");
     expect(anchor.className).toContain("flex-col");
     expect(anchor.className).toContain("overflow-y-auto");

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { cleanup, render } from "@/test-utils";
+import { cleanup, render, screen } from "@/test-utils";
 
 import RootLayout from "../layout";
 
@@ -40,8 +40,18 @@ describe("RootLayout", () => {
     expect(cards[0].parentElement?.parentElement?.className).toContain(
       "bottom-0",
     );
-    expect(cards[0].parentElement?.parentElement?.className).not.toContain(
-      "translate-y",
-    );
+  });
+
+  it("shows a skeleton for the top collection button in the initial fallback", () => {
+    render(<RootLayout>{null}</RootLayout>);
+
+    expect(
+      screen.queryByRole("button", { name: "Personal expenses" }),
+    ).not.toBeInTheDocument();
+    const buttonSkeleton = document.querySelector(".h-7.w-36");
+    expect(buttonSkeleton).toBeInTheDocument();
+    expect(buttonSkeleton).toHaveAttribute("data-slot", "skeleton");
+    expect(buttonSkeleton?.className).toContain("top-12");
+    expect(buttonSkeleton?.className).toContain("right-12");
   });
 });

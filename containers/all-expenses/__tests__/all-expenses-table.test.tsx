@@ -221,15 +221,24 @@ describe("AllExpensesTable", () => {
     renderTable();
 
     const region = await screen.findByRole("region", { name: "All expenses" });
-    expect(region.className).toContain("max-h-[72dvh]");
+    expect(region.className).toContain("max-h-[73dvh]");
     expect(region.className).not.toMatch(/\bmax-h-\[\d+vh\]/);
+  });
+
+  it("hides the scrollbar on mobile while preserving desktop scrollbar gutter", async () => {
+    renderTable();
+
+    const region = await screen.findByRole("region", { name: "All expenses" });
+    expect(region.className).toContain("max-sm:no-scrollbar");
+    expect(region.className).toContain("sm:[scrollbar-gutter:stable]");
+    expect(region.className).not.toContain(" [scrollbar-gutter:stable]");
   });
 
   it("keeps column widths stable between the skeleton and loaded rows", async () => {
     renderTable();
 
     const region = await screen.findByRole("region", { name: "All expenses" });
-    expect(region.className).toContain("[scrollbar-gutter:stable]");
+    expect(region.className).toContain("sm:[scrollbar-gutter:stable]");
 
     const table = screen.getByRole("table");
     expect(table.className).toContain("table-fixed");
