@@ -26,7 +26,8 @@ vi.mock("@tanstack/react-virtual", () => ({
         index,
         start: index * 40,
         size: 40,
-      })),
+        end: (index + 1) * 40,
+      })).slice(virtualWindow.start, virtualWindow.end),
     getTotalSize: () => count * 40,
     measureElement: () => {},
   }),
@@ -34,6 +35,7 @@ vi.mock("@tanstack/react-virtual", () => ({
 
 const getExpensesPageMock = vi.mocked(getExpensesPage);
 
+const virtualWindow: { start: number; end?: number } = { start: 0 };
 let onIntersect: IntersectionObserverCallback;
 
 class IntersectionObserverMock implements IntersectionObserver {
@@ -89,6 +91,8 @@ function renderTable(initialRowCount?: number) {
 }
 
 beforeEach(() => {
+  virtualWindow.start = 0;
+  virtualWindow.end = undefined;
   onIntersect = () => {};
   globalThis.IntersectionObserver =
     IntersectionObserverMock as unknown as typeof IntersectionObserver;
@@ -221,7 +225,9 @@ describe("AllExpensesTable", () => {
     renderTable();
 
     const region = await screen.findByRole("region", { name: "All expenses" });
-    expect(region.className).toContain("max-h-[73dvh]");
+    expect(region.className).toContain("max-h-[71dvh]");
+    expect(region.className).toContain("sm:max-h-[74dvh]");
+    expect(region).toHaveAttribute("data-expenses-scroll-region");
     expect(region.className).not.toMatch(/\bmax-h-\[\d+vh\]/);
   });
 
@@ -315,5 +321,66 @@ describe("AllExpensesTable", () => {
         expect.objectContaining({ offset: 1 }),
       ),
     );
+  });
+
+  it.each([
+    [0, 1],
+    [30, 20],
+  ])("bounds %i requested skeleton rows to %i", (requested, expected) => {
+    getExpensesPageMock.mockReturnValue(new Promise(() => {}));
+    renderTable(requested);
+    expect(screen.getAllByTestId("all-expenses-loading-row")).toHaveLength(
+      expected,
+    );
+  });
+
+  it("reserves space above and below visible rows", async () => {
+    virtualWindow.start = 1;
+    virtualWindow.end = 2;
+    mockExpensesPage({
+      rows: ["a", "b", "c", "d"].map((id) => expense(id)),
+      hasMore: false,
+    });
+    renderTable();
+    const row = await screen.findByTestId("all-expenses-row");
+    expect(row).toHaveAttribute("data-index", "1");
+    expect(row.previousElementSibling?.firstElementChild).toHaveStyle({
+      height: "40px",
+    });
+    expect(row.nextElementSibling?.firstElementChild).toHaveStyle({
+      height: "80px",
+    });
+  });
+
+  it("ignores intersections during pagination and disconnects on unmount", async () => {
+    getExpensesPageMock
+      .mockResolvedValueOnce({
+        rows: [expense("a"), expense("b")],
+        hasMore: true,
+      })
+      .mockReturnValue(new Promise(() => {}));
+    const disconnect = vi.spyOn(
+      IntersectionObserverMock.prototype,
+      "disconnect",
+    );
+    const { unmount } = renderTable();
+    await screen.findAllByTestId("all-expenses-row");
+    const intersect = () =>
+      onIntersect(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    const firstObserver = onIntersect;
+    act(intersect);
+    await waitFor(() => expect(onIntersect).not.toBe(firstObserver));
+    act(intersect);
+    expect(getExpensesPageMock).toHaveBeenCalledTimes(2);
+    expect(getExpensesPageMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ offset: 2 }),
+    );
+    disconnect.mockClear();
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+    disconnect.mockRestore();
   });
 });

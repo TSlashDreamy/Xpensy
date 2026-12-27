@@ -150,6 +150,31 @@ describe("HomepageStage", () => {
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
 
+  it("ignores stale transition completions after a rapid expand, collapse and re-expand", async () => {
+    const finish: Array<() => void> = [];
+    setStartViewTransition((update) => {
+      update();
+      return {
+        ready: Promise.resolve(),
+        finished: new Promise<void>((resolve) => finish.push(resolve)),
+      };
+    });
+    renderStage();
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+    fireEvent.click(screen.getByTestId("collapse-expenses"));
+    fireEvent.click(screen.getByTestId("expand-expenses"));
+
+    const search = screen.getByTestId("all-expenses-search");
+    await act(async () => finish[2]());
+    expect(search).toHaveFocus();
+    search.blur();
+    await act(async () => {
+      finish[1]();
+      finish[0]();
+    });
+    expect(search).not.toHaveFocus();
+  });
+
   it("updates without View Transition support", async () => {
     setStartViewTransition(undefined);
     renderStage();

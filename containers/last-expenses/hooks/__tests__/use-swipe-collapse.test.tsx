@@ -32,9 +32,17 @@ function setup(options?: Parameters<typeof useSwipeCollapse>[0]) {
       <button data-testid="interactive-button" type="button" />
       <input data-testid="search" />
       <div role="button" data-testid="interactive-role" />
-      <button data-testid="expenses-backdrop" type="button" />
+      <button
+        data-expenses-backdrop=""
+        data-testid="expenses-backdrop"
+        type="button"
+      />
       <div data-testid="all-expenses-table">
-        <div role="region" data-testid="table-region" />
+        <div
+          role="region"
+          data-expenses-scroll-region=""
+          data-testid="table-region"
+        />
       </div>
     </>,
   );
@@ -200,6 +208,23 @@ describe("useSwipeCollapse", () => {
     expect(onSwipeCollapse).not.toHaveBeenCalled();
     expect(hook.result.current.collapsePull).toBe(0);
     expect(hook.result.current.isDragging).toBe(false);
+  });
+
+  it("leaves scrolling to the region that began scrolling during a drag", () => {
+    const onSwipeCollapse = vi.fn();
+    const { hook, tableRegion } = setup({ onSwipeCollapse });
+    render(<div data-expenses-scroll-region="" data-testid="second-region" />);
+    const secondRegion = screen.getByTestId("second-region");
+    setScrollTop(tableRegion, 0);
+
+    swipe(secondRegion, fullDownDrag.slice(0, 1));
+    setScrollTop(secondRegion, 20);
+
+    expect(touchMove(document.body, 160)).toBe(false);
+    swipe(secondRegion, fullDownDrag.slice(1));
+    expect(hook.result.current.isDragging).toBe(false);
+    expect(hook.result.current.collapsePull).toBe(0);
+    expect(onSwipeCollapse).not.toHaveBeenCalled();
   });
 
   it("collapses on a downward drag inside a table at scrollTop 0", () => {

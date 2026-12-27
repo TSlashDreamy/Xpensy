@@ -10,9 +10,8 @@ export const COLLAPSE_DRAG_SLOP_PX = 8;
 
 const INTERACTIVE_SELECTOR =
   "button, input, a, select, textarea, [role='button']";
-const BACKDROP_SELECTOR = '[data-testid="expenses-backdrop"]';
-const TABLE_REGION_SELECTOR =
-  '[data-testid="all-expenses-table"] [role="region"]';
+const BACKDROP_SELECTOR = "[data-expenses-backdrop]";
+const TABLE_REGION_SELECTOR = "[data-expenses-scroll-region]";
 
 interface UseSwipeCollapseOptions {
   onSwipeCollapse?: () => void;
@@ -27,7 +26,7 @@ export function useSwipeCollapse({
   const samplesRef = useRef<DragSample[]>([]);
   const capturedRef = useRef(false);
   const pendingRef = useRef(false);
-  const inTableRef = useRef(false);
+  const scrollRegionRef = useRef<HTMLElement | null>(null);
   const onSwipeCollapseRef = useRef(onSwipeCollapse);
   onSwipeCollapseRef.current = onSwipeCollapse;
 
@@ -42,18 +41,13 @@ export function useSwipeCollapse({
     samplesRef.current = [];
     capturedRef.current = false;
     pendingRef.current = false;
-    inTableRef.current = false;
+    scrollRegionRef.current = null;
   }, []);
 
   useEffect(() => {
     if (!enabled) {
       reset();
       return;
-    }
-
-    function tableRegionAtScroll(): HTMLElement | null {
-      const region = document.querySelector<HTMLElement>(TABLE_REGION_SELECTOR);
-      return region && region.scrollTop > 0 ? region : null;
     }
 
     function handlePointerDown(event: globalThis.PointerEvent) {
@@ -71,7 +65,7 @@ export function useSwipeCollapse({
       samplesRef.current = [{ y: event.clientY, time: Date.now() }];
       capturedRef.current = false;
       pendingRef.current = true;
-      inTableRef.current = Boolean(tableRegion);
+      scrollRegionRef.current = tableRegion;
       setCollapsePull(0);
       setIsDragging(true);
     }
@@ -89,7 +83,7 @@ export function useSwipeCollapse({
         return;
       }
       // A table that has begun scrolling always keeps native scrolling.
-      if (inTableRef.current && tableRegionAtScroll()) {
+      if (scrollRegionRef.current && scrollRegionRef.current.scrollTop > 0) {
         reset();
         return;
       }
@@ -144,7 +138,7 @@ export function useSwipeCollapse({
       samplesRef.current = [];
       capturedRef.current = false;
       pendingRef.current = false;
-      inTableRef.current = false;
+      scrollRegionRef.current = null;
 
       // Run last: onSwipeCollapse can synchronously switch to the collapsed
       // panel, whose reset must not be followed by a stale pull.

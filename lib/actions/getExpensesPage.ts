@@ -2,10 +2,9 @@
 
 import { SUPABASE_TABLES } from "@/lib/supabase/constants";
 import { createClient } from "@/lib/supabase/server";
-import type { ExpenseRow } from "@/lib/types";
+import type { ExpenseRow, ExpenseSortBy, SortDirection } from "@/lib/types";
 
-export type ExpenseSortBy = "date" | "amount" | "category";
-export type SortDirection = "asc" | "desc";
+export type { ExpenseSortBy, SortDirection } from "@/lib/types";
 
 export interface ExpensesPage {
   rows: ExpenseRow[];
