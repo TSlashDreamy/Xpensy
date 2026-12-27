@@ -183,7 +183,7 @@ export default function HomepageStage({
           data-testid="expenses-panel-anchor"
           className={`absolute inset-x-0 -bottom-12 z-10 ${
             expanded
-              ? "top-5 flex flex-col overflow-y-auto pt-3 sm:pt-0"
+              ? "top-7 flex flex-col overflow-y-auto sm:pt-0"
               : "overflow-y-clip"
           }`}
         >
