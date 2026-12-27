@@ -3,11 +3,9 @@ import { cookies } from "next/headers";
 import { ThemeProvider } from "next-themes";
 import { Suspense } from "react";
 
-import HomeActionsSkeleton from "@/components/home-actions/home-actions-skeleton";
 import PrivacyBoundary from "@/components/privacy/privacy-boundary";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import ExpenseCounterSkeleton from "@/containers/expense-counter/expense-counter-skeleton";
-import ExpenseLimitStatsSkeleton from "@/containers/expense-limit/expense-limit-stats-skeleton";
+import HomepageStageSkeleton from "@/containers/homepage-stage/homepage-stage-skeleton";
 
 import type { Metadata } from "next";
 
@@ -30,16 +28,6 @@ const geistSans = Geist({
   subsets: ["latin", "cyrillic"],
 });
 
-const privacyFallback = (
-  <div className="min-h-screen bg-background p-12">
-    <div className="flex h-[calc(100vh-6rem)] flex-col items-center justify-center gap-3 sm:gap-4">
-      <ExpenseLimitStatsSkeleton />
-      <ExpenseCounterSkeleton />
-      <HomeActionsSkeleton />
-    </div>
-  </div>
-);
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -51,16 +39,14 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.className} antialiased bg-(image:--background)`}
-      >
+      <body className={`${geistSans.className} antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <Suspense fallback={privacyFallback}>
+          <Suspense fallback={<HomepageStageSkeleton />}>
             <PrivacyBoundary cookiePromise={cookiePromise}>
               <TooltipProvider>{children}</TooltipProvider>
             </PrivacyBoundary>

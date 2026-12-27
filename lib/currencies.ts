@@ -29,6 +29,10 @@ const FRANKFURTER_CURRENCIES_URL = "https://api.frankfurter.dev/v2/currencies";
 
 const CURRENCIES_REQUEST_TIMEOUT_MS = 5000;
 
+const isAbortError = (error: unknown): boolean =>
+  error instanceof DOMException &&
+  (error.name === "AbortError" || error.name === "TimeoutError");
+
 const toCurrency = (input: unknown): Currency | null => {
   const parsed = FrankfurterCurrencySchema.safeParse(input);
 
@@ -83,7 +87,11 @@ export async function getCurrencies(): Promise<Currency[]> {
       .filter((currency): currency is Currency => currency !== null)
       .sort((a, b) => a.code.localeCompare(b.code));
   } catch (error) {
-    console.error(error);
+    // Cancelled renders and timeouts are expected; logging the raw DOMException
+    // floods the logs with its full error-code table on every request.
+    if (!isAbortError(error)) {
+      console.error("Failed to fetch currencies:", error);
+    }
 
     return FALLBACK_CURRENCIES;
   }
